@@ -16,16 +16,18 @@ export class MatchCore {
   }
   pair(a,b){
     this.peers.set(a,b); this.peers.set(b,a); a.peerId=b.id; b.peerId=a.id; if(a.persist)a.persist(); if(b.persist)b.persist();
-    for(const [x,y] of [[a,b],[b,a]]){
-      this.send(x,{t:'matched',country:y.meta.country||null});
-      this.vip(x,y);
-    }
+    // matched to BOTH first: vip before matched gets wiped by the client's
+    // messages clear on matched (owner banner vanished on the owner side).
+    for(const [x,y] of [[a,b],[b,a]]) this.send(x,{t:'matched',country:y.meta.country||null});
+    for(const [x,y] of [[a,b],[b,a]]) this.vip(x,y);
   }
   async vip(to,about){
     let tier=null;
     if(this.ownerToken&&about.meta.owner&&about.meta.owner===this.ownerToken) tier='owner';
     else if(about.meta.uid){ const n=(await this.storage.get('ref:'+about.meta.uid))||0; tier=n>=10?'gold':n>=5?'silver':n>=3?'bronze':null; }
-    if(tier) this.send(to,{t:'vip',tier,country:about.meta.country||null});
+    if(tier){ this.send(to,{t:'vip',tier,country:about.meta.country||null});
+      // Owner entrance shows on BOTH sides (owner + partner), per spec.
+      if(tier==='owner'&&to!==about) this.send(about,{t:'vip',tier,country:about.meta.country||null}); }
   }
   unpair(s,notify=true){
     const p=this.peers.get(s); this.peers.delete(s); s.peerId=null; if(s.persist)s.persist(); if(p){p.peerId=null; if(p.persist)p.persist();}
