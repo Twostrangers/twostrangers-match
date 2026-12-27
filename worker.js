@@ -11,7 +11,7 @@ export class MatchRoom {
     this.state = state; this.env = env; this.core = null; this.wrappers = new Map();
   }
   ensureCore() {
-    if (this.core) return this.core;
+    if (this.core) { this.core.ownerToken = this.env.OWNER_TOKEN || this.core.ownerToken || ''; return this.core; }
     const storage = { get: k => this.state.storage.get(k), put: (k, v) => this.state.storage.put(k, v) };
     this.core = new MatchCore(storage, { ownerToken: this.env.OWNER_TOKEN || '' });
     const list = this.state.getWebSockets().map(ws => this.wrap(ws));
